@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SM64 Logo Studio 3D — Generador online estilo Mario 64</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">64</span>
+        <div>
+          <h1>SM64 Logo Studio 3D</h1>
+          <p>Generador 3D estilo Super Mario 64 · 100% en tu navegador, sin Blender</p>
+        </div>
+      </div>
+      <div class="presets">
+        <span class="presets-label">Presets:</span>
+        <button class="chip" data-preset="mario">SUPER MARIO 64</button>
+        <button class="chip" data-preset="scratch">SUPER SCRATCH 64</button>
+        <button class="chip" data-preset="luigi">SUPER LUIGI 64</button>
+        <button class="chip" data-preset="maker">SUPER MAKER 64</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-col">
+        <div class="stage-toolbar">
+          <div class="bg-pills" role="group" aria-label="Fondo">
+            <button class="pill active" data-bg="checker" title="Fondo transparente">Transparente</button>
+            <button class="pill" data-bg="black" title="Fondo negro">Negro</button>
+            <button class="pill" data-bg="blue" title="Azul N64">Azul N64</button>
+            <button class="pill" data-bg="green" title="Croma verde">Croma</button>
+          </div>
+          <div class="stage-actions">
+            <button id="btn-bounce" class="btn-secondary">▶ Probar rebote N64</button>
+            <button id="btn-reset-cam" class="btn-ghost">Centrar cámara</button>
+          </div>
+        </div>
+
+        <div class="viewport-wrap bg-checker" id="viewport-wrap">
+          <canvas id="gl-canvas"></canvas>
+          <div class="viewport-hint">Arrastra para rotar · Rueda para zoom · Clic en una letra para editarla</div>
+          <div class="loading-overlay" id="loading-overlay">
+            <div class="spinner"></div>
+            <span>Cargando fuente Typeface Mario 64 y texturas N64…</span>
+          </div>
+        </div>
+
+        <div class="export-bar">
+          <div class="export-primary">
+            <button id="btn-export-png" class="btn-primary">
+              Descargar PNG transparente (1080p)
+            </button>
+            <button id="btn-export-png-4k" class="btn-secondary">
+              PNG 4K
+            </button>
+            <button id="btn-export-3d" class="btn-accent">
+              Descargar modelo 3D (.glb)
+            </button>
+          </div>
+          <p class="help-note export-note">El GLB incluye geometría, materiales y texturas incrustadas. Impórtalo en Blender y utiliza Fast64 para generar el código del modelo para SM64.</p>
+
+          <details class="video-panel">
+            <summary>🎬 Exportar vídeo con rebote (opcional)</summary>
+            <div class="video-panel-body">
+              <div class="inline-fields">
+                <label>
+                  Fondo
+                  <select id="video-bg">
+                    <option value="black">Negro (MP4 / WebM)</option>
+                    <option value="transparent">Transparente (WebM alfa)</option>
+                    <option value="green">Croma verde</option>
+                  </select>
+                </label>
+                <label>
+                  Resolución
+                  <select id="video-res">
+                    <option value="1280x720">1280 × 720 (HD rápido)</option>
+                    <option value="1920x1080">1920 × 1080 (Full HD)</option>
+                  </select>
+                </label>
+                <button id="btn-export-video" class="btn-accent">Grabar 96 fotogramas (30 fps)</button>
+              </div>
+              <div class="progress-wrap hidden" id="video-progress-wrap">
+                <div class="progress-bar"><div class="progress-fill" id="video-progress-fill"></div></div>
+                <span id="video-progress-label">0%</span>
+              </div>
+              <p class="help-note">Usa la curva exacta de rebote de 96 fotogramas (3,2 s a 30 fps) del proyecto original.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <div class="panel">
+          <h2>Textos del logo</h2>
+
+          <label class="toggle-row">
+            <input type="checkbox" id="chk-orig-super64" />
+            <span>Usar malla original N64 fija para <strong>SUPER 64</strong></span>
+          </label>
+
+          <div class="field-grid-top" id="custom-top-fields">
+            <label class="field">
+              <span>Línea superior</span>
+              <input type="text" id="inp-top" value="SUPER" maxlength="16" autocomplete="off" />
+            </label>
+            <label class="field field-badge">
+              <span>Número / insignia</span>
+              <input type="text" id="inp-badge" value="64" maxlength="6" autocomplete="off" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Palabra principal</span>
+            <input type="text" id="inp-main" value="MARIO" maxlength="16" autocomplete="off" />
+          </label>
+
+          <p class="accent-warn hidden" id="accent-warn">
+            Nota: la fuente <em>Typeface Mario 64</em> no incluye tildes ni Ñ; se han convertido automáticamente.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Editar letra individual</h2>
+            <button id="btn-reset-letter" class="btn-link">Resetear letra</button>
+          </div>
+
+          <div class="letter-strip-group" id="strip-top-wrap">
+            <span class="strip-label">Superior</span>
+            <div class="letter-strip" id="strip-top"></div>
+          </div>
+
+          <div class="letter-strip-group" id="strip-badge-wrap">
+            <span class="strip-label">Insignia</span>
+            <div class="letter-strip" id="strip-badge"></div>
+          </div>
+
+          <div class="letter-strip-group">
+            <span class="strip-label">Principal</span>
+            <div class="letter-strip" id="strip-main"></div>
+          </div>
+
+          <div class="letter-editor" id="letter-editor">
+            <div class="color-row">
+              <span>Color:</span>
+              <div class="swatches" id="letter-swatches"></div>
+              <input type="color" id="letter-color-picker" title="Color personalizado" />
+            </div>
+
+            <div class="slider-row">
+              <span>Posición X</span>
+              <input type="range" id="let-x" min="-0.5" max="0.5" step="0.01" value="0" />
+              <output id="let-x-val">0.00</output>
+            </div>
+            <div class="slider-row">
+              <span>Posición Y</span>
+              <input type="range" id="let-y" min="-0.5" max="0.5" step="0.01" value="0" />
+              <output id="let-y-val">0.00</output>
+            </div>
+            <div class="slider-row">
+              <span>Profundidad Z</span>
+              <input type="range" id="let-z" min="-0.4" max="0.4" step="0.01" value="0" />
+              <output id="let-z-val">0.00</output>
+            </div>
+            <div class="slider-row">
+              <span>Inclinación Z</span>
+              <input type="range" id="let-rotz" min="-35" max="35" step="1" value="0" />
+              <output id="let-rotz-val">0°</output>
+            </div>
+            <div class="slider-row">
+              <span>Escala</span>
+              <input type="range" id="let-scale" min="0.6" max="1.5" step="0.02" value="1" />
+              <output id="let-scale-val">1.00</output>
+            </div>
+            <div class="slider-row">
+              <span>Escala vertical</span>
+              <input type="range" id="let-scale-y" min="0.6" max="1.2" step="0.01" value="1" />
+              <output id="let-scale-y-val">1.00</output>
+            </div>
+          </div>
+        </div>
+
+        <details class="panel" open>
+          <summary><h2>Ajustes globales 3D</h2></summary>
+          <div class="panel-body">
+            <div class="slider-row">
+              <span>Tamaño principal</span>
+              <input type="range" id="glob-main-size" min="0.35" max="0.85" step="0.01" value="0.56" />
+              <output id="glob-main-size-val">0.56</output>
+            </div>
+            <div class="slider-row">
+              <span>Espaciado</span>
+              <input type="range" id="glob-spacing" min="-0.22" max="0.12" step="0.005" value="-0.085" />
+              <output id="glob-spacing-val">-0.085</output>
+            </div>
+            <div class="slider-row">
+              <span>Escala bisel N64</span>
+              <input type="range" id="glob-bevel" min="0.3" max="1.6" step="0.05" value="1.00" />
+              <output id="glob-bevel-val">1.00</output>
+            </div>
+            <div class="slider-row">
+              <span>Material bisel</span>
+              <select id="glob-bevel-style" style="grid-column: span 2; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; font-size: 12px;">
+                <option value="n64">Original N64 (2 pasos: madera + color)</option>
+                <option value="wood">Solo madera</option>
+                <option value="color">Solo color</option>
+              </select>
+            </div>
+            <div class="slider-row">
+              <span>Arco / curva</span>
+              <input type="range" id="glob-arch" min="-0.15" max="0.25" step="0.005" value="0.03" />
+              <output id="glob-arch-val">0.03</output>
+            </div>
+            <div class="slider-row">
+              <span>Grosor madera</span>
+              <input type="range" id="glob-depth" min="0.10" max="0.50" step="0.005" value="0.225" />
+              <output id="glob-depth-val">0.225</output>
+            </div>
+            <div class="slider-row">
+              <span>Inclinación 3D</span>
+              <input type="range" id="glob-tilt" min="0" max="45" step="1" value="30" />
+              <output id="glob-tilt-val">30°</output>
+            </div>
+            <div class="slider-row">
+              <span>Borde insignia</span>
+              <input type="color" id="glob-badge-rim" value="#f5dc23" />
+              <span class="mini-hint">Color del bisel (ej. amarillo del 64)</span>
+            </div>
+            <button id="btn-reset-all" class="btn-ghost full-width">Restaurar ajustes por defecto</button>
+          </div>
+        </details>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
