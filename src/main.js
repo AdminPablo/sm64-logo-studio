@@ -5,6 +5,10 @@ import {
   MAIN_DEFAULT_COLORS,
   normalizeSM64Text,
 } from './logoEngine.js';
+import {
+  computeN64HardwareStats,
+  exportN64Fast3D,
+} from './n64Exporter.js';
 
 function createDefaultState() {
   return {
@@ -148,7 +152,10 @@ const btnResetLetter = document.getElementById('btn-reset-letter');
 const btnResetAll = document.getElementById('btn-reset-all');
 const btnExportPng = document.getElementById('btn-export-png');
 const btnExportPng4k = document.getElementById('btn-export-png-4k');
+const btnExportN64 = document.getElementById('btn-export-n64');
 const btnExport3d = document.getElementById('btn-export-3d');
+const n64Badge = document.getElementById('n64-badge');
+const n64StatsText = document.getElementById('n64-stats-text');
 const btnExportVideo = document.getElementById('btn-export-video');
 const videoBg = document.getElementById('video-bg');
 const videoRes = document.getElementById('video-res');
@@ -266,10 +273,25 @@ const engine = new SM64LogoEngine(canvas, (section, index) => {
   updateAll();
 });
 
+function updateN64Stats() {
+  if (!n64StatsText || !engine.marioFont) return;
+  try {
+    const stats = computeN64HardwareStats(engine);
+    n64Badge.textContent = stats.hardwareSafe ? '✓ N64 F3D Real' : '⚠ Carga alta N64';
+    n64Badge.classList.toggle('warn', !stats.hardwareSafe);
+    n64StatsText.textContent =
+      `${stats.triangles} tris (ROM original: 1037) · ${stats.vertices} vértices RSP · ` +
+      `${stats.batches} batches (≤16 vtx) · ~${stats.approxKB.toFixed(1)} KB Segment 7 · sin tapa trasera`;
+  } catch (err) {
+    console.warn('No se pudieron calcular estadísticas N64:', err);
+  }
+}
+
 function updateAll() {
   syncAllLetters();
   renderInspector();
   engine.rebuild(state);
+  updateN64Stats();
 }
 
 // Handle text inputs
@@ -462,6 +484,31 @@ btnExportPng.addEventListener('click', () => {
 btnExportPng4k.addEventListener('click', () => {
   const url = engine.exportPNG(3840, 2160, true);
   downloadDataUrl(url, makeFilename('4k.png'));
+});
+
+// Native Nintendo 64 Fast3D Display List export (zero Blender / zero Fast64)
+btnExportN64.addEventListener('click', () => {
+  const originalLabel = btnExportN64.textContent;
+  btnExportN64.disabled = true;
+  btnExportN64.textContent = 'Compilando Fast3D…';
+  try {
+    const titleLabel = [
+      state.useOriginalSuper64 ? 'SUPER' : state.top.text.trim(),
+      state.main.text.trim(),
+      state.useOriginalSuper64 ? '64' : state.badge.text.trim(),
+    ].filter(Boolean).join(' ');
+    const { source } = exportN64Fast3D(engine, titleLabel);
+    const blob = new Blob([source], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    downloadDataUrl(url, makeFilename('n64.inc.c'));
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (err) {
+    console.error('Error exporting N64 Fast3D:', err);
+    alert(`No se pudo generar el código Fast3D N64: ${err.message}`);
+  } finally {
+    btnExportN64.disabled = false;
+    btnExportN64.textContent = originalLabel;
+  }
 });
 
 // 3D model export for Blender / Fast64 modding workflow

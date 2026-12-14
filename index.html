@@ -57,11 +57,18 @@
             <button id="btn-export-png-4k" class="btn-secondary">
               PNG 4K
             </button>
-            <button id="btn-export-3d" class="btn-accent">
-              Descargar modelo 3D (.glb)
+            <button id="btn-export-n64" class="btn-accent" title="Display List Fast3D (F3D, caché RSP ≤16 vértices) lista para compilar en n64decomp/sm64 y correr en Nintendo 64 real">
+              🕹️ Exportar Fast3D (.inc.c) N64 real
+            </button>
+            <button id="btn-export-3d" class="btn-ghost" title="Modelo 3D de intercambio para Blender">
+              .glb
             </button>
           </div>
-          <p class="help-note export-note">El GLB incluye geometría, materiales y texturas incrustadas. Impórtalo en Blender y utiliza Fast64 para generar el código del modelo para SM64.</p>
+          <div class="n64-stats-bar" id="n64-stats-bar">
+            <span class="n64-pill" id="n64-badge">N64 F3D</span>
+            <span id="n64-stats-text">Calculando presupuesto RSP…</span>
+          </div>
+          <p class="help-note export-note">El archivo <code>.inc.c</code> genera las Display Lists nativas de Nintendo 64 (<code>intro_seg7_dl_logo</code>, caché RSP ≤16 vértices, UVs S10.5 y color por vértice horneado) listas para sustituir en <code>levels/intro/leveldata.c</code> de <strong>n64decomp/sm64</strong> sin pasar por Blender ni Fast64.</p>
 
           <details class="video-panel">
             <summary>🎬 Exportar vídeo con rebote (opcional)</summary>
