@@ -461,25 +461,7 @@ function buildN64LoftedGeometry(solids, rings, cx, refCy, paletteUvForNormal = n
       );
     }
 
-    // Flat 90° Back cap (Group 2)
-    const backOuter = outerRings[0];
-    const backHoles = holeRingsList.map((hr) => hr[0]);
-    const backZ = rings[0].z;
-    const backAll = backOuter.concat(...backHoles);
-    const backTris = THREE.ShapeUtils.triangulateShape(backOuter, backHoles);
-
-    for (const [ia, ib, ic] of backTris) {
-      const pa = backAll[ia], pb = backAll[ib], pc = backAll[ic];
-      const ax = pa.x - cx, ay = pa.y - refCy;
-      const bx = pb.x - cx, by = pb.y - refCy;
-      const cx2 = pc.x - cx, cy2 = pc.y - refCy;
-      pushTri(
-        2,
-        ax, ay, backZ, ax * 2.0, ay * 2.0,
-        cx2, cy2, backZ, cx2 * 2.0, cy2 * 2.0,
-        bx, by, backZ, bx * 2.0, by * 2.0
-      );
-    }
+    // Note: Original N64 ROM omits the back cap (open back) for optimization.
   }
 
   const totalFloats = groupPos[0].length + groupPos[1].length + groupPos[2].length;
